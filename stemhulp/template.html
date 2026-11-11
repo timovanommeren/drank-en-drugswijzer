@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drugskompas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one statement at a time on a narrow column; the progress bar is the regulation spectrum from ban to free sale; results put the user on the same map as the parties. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --ink: #15212a;
+  --muted: #5b6871;
+  --line: #d8dfdd;
+  --accent: #0d6b6a;
+  --accent-soft: #dcefed;
+  --agree: #2c7a4b;
+  --disagree: #b13a35;
+  --neutral: #7c868d;
+  --q-dub: #e69f00; --q-lib: #009e73; --q-ont: #56b4e9; --q-her: #cc79a7;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --quote: "Source Serif 4", Georgia, serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1619; --surface: #172126; --ink: #e6ecea; --muted: #9aa8ae; --line: #2a373d;
+    --accent: #4fc1bc; --accent-soft: #163a3a; --agree: #5fbf85; --disagree: #e57a72; --neutral: #9aa3a8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1619; --surface: #172126; --ink: #e6ecea; --muted: #9aa8ae; --line: #2a373d;
+  --accent: #4fc1bc; --accent-soft: #163a3a; --agree: #5fbf85; --disagree: #e57a72; --neutral: #9aa3a8;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+header.top { border-bottom: 1px solid var(--line); background: var(--surface); }
+header.top .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+.mark { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 26px; letter-spacing: -0.01em; text-transform: uppercase; background: none; border: 0; padding: 0; }
+.mark span { color: var(--accent); }
+.meta { color: var(--muted); font-size: 14px; }
+main { padding: 32px 0 64px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 800; font-stretch: 85%; }
+h2 { font-size: 24px; font-weight: 700; }
+h3 { font-size: 18px; font-weight: 700; }
+p { margin: 0; }
+.stack { display: grid; gap: 16px; }
+.lead { font-size: 19px; color: var(--muted); max-width: 62ch; }
+
+/* spectrum progress */
+.spectrum { display: grid; gap: 6px; }
+.spectrum .ticks { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; }
+.spectrum .tick { height: 10px; border-radius: 2px; border: 0; padding: 0; background: var(--line); }
+.spectrum .tick.E { background: var(--agree); } .spectrum .tick.O { background: var(--disagree); } .spectrum .tick.N { background: var(--neutral); } .spectrum .tick.S { background: repeating-linear-gradient(45deg, var(--line), var(--line) 3px, transparent 3px, transparent 6px); }
+.spectrum .tick.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+.spectrum .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+.chip { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.statement { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 4vw, 32px); font-stretch: 90%; line-height: 1.2; text-wrap: balance; }
+.answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.answers button { padding: 14px 10px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; font-size: 17px; }
+.answers button.E { border-color: var(--agree); color: var(--agree); } .answers button.O { border-color: var(--disagree); color: var(--disagree); } .answers button.N { border-color: var(--neutral); color: var(--neutral); }
+.answers button.sel.E { background: var(--agree); color: var(--surface); } .answers button.sel.O { background: var(--disagree); color: var(--surface); } .answers button.sel.N { background: var(--neutral); color: var(--surface); }
+.navrow { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.linkbtn { background: none; border: 0; padding: 4px 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.btn { background: var(--accent); color: var(--surface); border: 0; border-radius: 8px; padding: 12px 20px; font-weight: 700; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+details > div { margin-top: 12px; }
+.info { color: var(--muted); max-width: 65ch; }
+
+.group h4 { margin: 16px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
+.group h4::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.party { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.party:last-child { border-bottom: 0; }
+.party .name { font-weight: 700; }
+.party q { font-family: var(--quote); font-style: italic; font-size: 16px; quotes: "“" "”"; }
+.party .src { font-size: 13px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+.pill.stem { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.unknown { color: var(--muted); font-size: 15px; }
+
+.imp { display: grid; gap: 0; }
+.imp label { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.imp input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+.imp .ans { font-size: 13px; font-weight: 700; }
+
+.rank { display: grid; gap: 8px; }
+.rank button { display: grid; grid-template-columns: 11ch 1fr 4.5ch; gap: 12px; align-items: center; text-align: left; background: none; border: 0; padding: 6px 0; }
+.rank .bar { height: 14px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.rank .bar i { display: block; height: 100%; background: var(--accent); }
+.rank .pct { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.rank .nm { font-weight: 700; overflow-wrap: anywhere; }
+.rank .sub { grid-column: 2 / 4; font-size: 13px; color: var(--muted); margin-top: -6px; }
+.detail { font-size: 15px; }
+.detail table { width: 100%; border-collapse: collapse; }
+.detail td, .detail th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.detail th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+.map svg { width: 100%; height: auto; display: block; }
+.map text { font-family: var(--body); fill: var(--ink); }
+.tablewrap { overflow-x: auto; }
+.note { font-size: 14px; color: var(--muted); max-width: 65ch; }
+.method p + p { margin-top: 8px; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 10px; font-weight: 700; color: var(--muted); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.partymap img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.report p, .report li { max-width: 70ch; }
+.report ul, .report ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.report a { color: var(--accent); }
+.rtable { border-collapse: collapse; width: 100%; font-size: 15px; }
+.rtable th, .rtable td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rtable th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.srclist { list-style: none; padding: 0 !important; gap: 12px !important; }
+.srclist li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.srclist .src { font-size: 13px; color: var(--muted); }
+h2 .count { color: var(--muted); font-weight: 400; font-size: 18px; }
+.rtable .num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .answers { grid-template-columns: 1fr; }
+  .rank button { grid-template-columns: 9ch 1fr 4.5ch; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank .bar i { transition: width .5s ease; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="mark" id="home" type="button">Drugs<span>kompas</span></button>
+  <nav class="tabs" role="tablist" aria-label="Onderdelen">
+    <button type="button" role="tab" id="tab-kompas" aria-selected="true">Kompas</button>
+    <button type="button" role="tab" id="tab-report" aria-selected="false">Verantwoording</button>
+    <button type="button" role="tab" id="tab-sources" aria-selected="false">Bronnen</button>
+  </nav>
+  <div class="meta">Onderzoeksinstrument · Universiteit van Amsterdam · stand <span id="upd"></span></div>
+</div></header>
+<main><div class="wrap" id="app"></div></main>
+
+<script id="data" type="application/json">__DATA__</script>
+<template id="report">__REPORT__</template>
+<template id="sources">__SOURCES__</template>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const S = DATA.statements, P = DATA.parties, N = S.length;
+const pname = Object.fromEntries(P.map(p => [p.id, p.name]));
+const LABEL = { E: 'Eens', N: 'Geen van beide', O: 'Oneens', U: 'Geen standpunt bekend', S: 'Overgeslagen' };
+const COLOR = { E: 'var(--agree)', N: 'var(--neutral)', O: 'var(--disagree)', U: 'var(--line)' };
+const VAL = { E: 1, N: 0, O: -1 };
+let state = { view: 'intro', i: 0, ans: {}, imp: {}, open: null };
+try { const s = JSON.parse(localStorage.getItem('drugskompas')); if (s && s.ans) state = { ...state, ans: s.ans, imp: s.imp || {} }; } catch (e) {}
+const save = () => { try { localStorage.setItem('drugskompas', JSON.stringify({ ans: state.ans, imp: state.imp })); } catch (e) {} };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const app = document.getElementById('app');
+document.getElementById('upd').textContent = DATA.updated;
+document.getElementById('home').onclick = () => go('intro');
+document.getElementById('tab-kompas').onclick = () => go(state.last || 'intro');
+const PAGES = ['report', 'sources'];
+document.getElementById('tab-report').onclick = () => { if (!PAGES.includes(state.view)) state.last = state.view; go('report'); };
+document.getElementById('tab-sources').onclick = () => { if (!PAGES.includes(state.view)) state.last = state.view; go('sources'); };
+
+function go(view, i) { state.view = view; if (i !== undefined) state.i = i; render(); window.scrollTo(0, 0); }
+
+function spectrum() {
+  const ticks = S.map((s, k) => `<button type="button" class="tick ${state.ans[s.id] || ''} ${state.view === 'q' && k === state.i ? 'cur' : ''}" aria-label="Stelling ${k + 1}: ${esc(s.title)}" data-k="${k}"></button>`).join('');
+  return `<div class="spectrum" style="--n:${N}"><div class="ticks">${ticks}</div><div class="ends"><span>Stelling 1</span><span>Stelling ${N}</span></div></div>`;
+}
+
+function partyBlock(s) {
+  const groups = ['E', 'N', 'O', 'U'].map(pos => {
+    const ps = P.filter(p => s.answers[p.id].pos === pos);
+    if (!ps.length) return '';
+    const items = pos === 'U'
+      ? `<p class="unknown">${ps.map(p => esc(p.name)).join(', ')}</p>`
+      : ps.map(p => { const a = s.answers[p.id];
+          return `<div class="party"><span class="name">${esc(p.name)}</span>
+            <q>${esc(a.quote)}</q>
+            <span class="src"><span class="pill ${a.kind === 'stem' ? 'stem' : ''}">${a.kind === 'stem' ? 'Stemgedrag' : 'Eigen woorden'}</span>
+            <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.src)}${a.ref ? ', ' + esc(a.ref) : ''}</a></span>
+            ${a.note ? `<span class="src">${esc(a.note)}</span>` : ''}</div>`; }).join('');
+    return `<div class="group" style="--c:${COLOR[pos]}"><h4>${LABEL[pos]} (${ps.length})</h4>${items}</div>`;
+  }).join('');
+  return groups;
+}
+
+function viewIntro() {
+  const started = Object.keys(state.ans).length;
+  return `<div class="stack" style="gap:28px">
+    <div class="stack">
+      <h1>Welke partij past bij jouw kijk op drugs, alcohol en tabak?</h1>
+      <p class="lead">Reageer op ${N} stellingen over cannabis, xtc, harddrugs, alcohol en tabak. Daarna zie je welke partijen in de Tweede Kamer het meest met je overeenkomen, en waar je staat op de kaart van het drugsbeleid.</p>
+    </div>
+    <div class="navrow" style="justify-content:flex-start">
+      <button class="btn" type="button" id="start">${started ? 'Verder waar je was' : 'Start'}</button>
+      ${started ? '<button class="linkbtn" type="button" id="reset">Opnieuw beginnen</button>' : ''}
+    </div>
+    <div class="card stack partymap">
+      <h2>De partijen op de kaart</h2>
+      <p class="note">Waar de partijen staan op basis van hun standpunten op de ${N} stellingen. Horizontaal: hoe streng een partij is over illegale drugs; verticaal: over alcohol en tabak. Na het invullen zie je bij de uitslag ook je eigen plek tussen de partijen.</p>
+      <img src="__MAP__" alt="Kaart met de 15 partijen op twee assen: illegale drugs en alcohol en tabak. Hervormers: D66, GroenLinks-PvdA, Volt, PvdD en SP. Liberaal: FvD en VVD. Dubbele maat: PVV, BBB en JA21. Onthouders: ChristenUnie, CDA, DENK en SGP. 50PLUS staat op de grens tussen liberaal en hervormers.">
+    </div>
+    ${methodHtml()}
+  </div>`;
+}
+
+function methodHtml() {
+  return `<div class="card method stack">
+    <h2>Hoe werkt dit?</h2>
+    <p class="note">Het Drugskompas is een onderzoeksinstrument van de Universiteit van Amsterdam, geen officieel stemadvies. Het werkt zoals de StemWijzer: voor elke stelling waarop jij en een partij allebei een standpunt hebben, krijgt die partij een punt als jullie hetzelfde antwoord geven. Stellingen die je belangrijk vindt tellen dubbel.</p>
+    <p class="note">De partijen hebben de antwoorden niet zelf ingevuld. Elk antwoord is afgeleid uit openbare bronnen: verkiezingsprogramma’s (2025, en 2023 als 2025 niets zegt), de toelichtingen van partijen bij de StemWijzer 2025 en de Cannabis-Kieswijzer 2025, moties, amendementen, schriftelijke vragen en debatten in de Tweede Kamer, en als laatste stemmingen in de Tweede Kamer (2023–2026). Alle bronnen staan op het tabblad Bronnen. Bij elk antwoord staat de bron. Antwoorden op basis van stemgedrag zijn gemarkeerd als zodanig; zij zeggen minder over de motieven van een partij dan haar eigen woorden.</p>
+    <p class="note">Heeft een partij zich nergens over een stelling uitgesproken, dan telt die stelling voor die partij niet mee. Bij de uitslag staat daarom op hoeveel stellingen de score is gebaseerd. GroenLinks-PvdA is in 2026 gefuseerd tot PRO; de standpunten komen uit de periode daarvoor. Een deel van de PVV-fractie ging in 2026 verder als Groep Markuszower; die groep is niet opgenomen.</p>
+  </div>`;
+}
+
+function viewQ() {
+  const s = S[state.i], a = state.ans[s.id];
+  return `<div class="stack" style="gap:24px">
+    ${spectrum()}
+    <div class="card stack" style="gap:20px">
+      <div class="stack" style="gap:8px">
+        <span class="chip">${state.i + 1} / ${N} · ${esc(s.theme)} · ${esc(s.title)}</span>
+        <p class="statement">${esc(s.text)}</p>
+      </div>
+      <div class="answers" role="group" aria-label="Jouw antwoord">
+        ${['E', 'N', 'O'].map(k => `<button type="button" class="${k} ${a === k ? 'sel' : ''}" data-a="${k}" aria-pressed="${a === k}">${LABEL[k]}</button>`).join('')}
+      </div>
+      <div class="navrow">
+        <button class="linkbtn" type="button" id="prev" ${state.i === 0 ? 'disabled' : ''}>Vorige stelling</button>
+        <button class="linkbtn" type="button" id="skip">Overslaan</button>
+      </div>
+      <details id="more"><summary>Meer weten</summary><div class="info">${esc(s.info)}</div></details>
+      <details id="parties" ${state.open === s.id ? 'open' : ''}><summary>Wat vinden de partijen?</summary><div>${partyBlock(s)}</div></details>
+    </div>
+  </div>`;
+}
+
+function viewImp() {
+  const rows = S.map(s => { const a = state.ans[s.id] || 'S';
+    return `<label for="imp-${s.id}"><input type="checkbox" id="imp-${s.id}" data-id="${s.id}" ${state.imp[s.id] ? 'checked' : ''}>
+      <span><strong>${esc(s.title)}</strong><br><span class="note">${esc(s.text)}</span></span>
+      <span class="ans" style="color:${a === 'S' ? 'var(--muted)' : COLOR[a]}">${LABEL[a]}</span></label>`; }).join('');
+  return `<div class="stack" style="gap:24px">
+    ${spectrum()}
+    <div class="stack"><h2>Welke stellingen vind je extra belangrijk?</h2><p class="note">Aangevinkte stellingen tellen dubbel mee in de uitslag. Je kunt ook niets aanvinken.</p></div>
+    <div class="card imp">${rows}</div>
+    <div class="navrow"><button class="linkbtn" type="button" id="back">Terug naar de stellingen</button><button class="btn" type="button" id="toresult">Bekijk de uitslag</button></div>
+  </div>`;
+}
+
+function scores() {
+  return P.map(p => {
+    let pts = 0, max = 0, n = 0;
+    S.forEach(s => { const u = state.ans[s.id], q = s.answers[p.id].pos;
+      if (!VAL.hasOwnProperty(u) || q === 'U') return;
+      const w = state.imp[s.id] ? 2 : 1; max += w; n++; if (u === q) pts += w; });
+    return { ...p, pct: max ? Math.round(100 * pts / max) : null, n };
+  }).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+}
+
+function position(get) {
+  const xy = { x: [], y: [] };
+  S.forEach(s => { const v = get(s); if (VAL.hasOwnProperty(v)) xy[s.axis].push(s.dir * VAL[v]); });
+  const m = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  return { x: m(xy.x), y: m(xy.y) };
+}
+
+function mapSvg() {
+  const W = 640, H = 470, L = 60, R = 20, T = 20, B = 60, pw = W - L - R, ph = H - T - B;
+  const D = 1.15, sx = v => L + (v + D) / (2 * D) * pw, sy = v => T + (1 - (v + D) / (2 * D)) * ph;
+  const pts = P.map(p => ({ id: p.id, name: p.name, ...position(s => s.answers[p.id].pos) }));
+  const me = position(s => state.ans[s.id]);
+  // simple label placement: nudge labels down to avoid overlaps
+  const lab = pts.map(p => { const end = p.x > 0.35; return { ...p, end, lx: sx(p.x) + (end ? -9 : 9), ly: sy(p.y) + 4 }; }).sort((a, b) => a.ly - b.ly);
+  lab.forEach((p, k) => { for (let j = 0; j < k; j++) { const q = lab[j]; if (q.end === p.end && Math.abs(q.lx - p.lx) < 110 && Math.abs(q.ly - p.ly) < 14) p.ly = q.ly + 14; } });
+  const quad = [
+    [-D, 0, 0, D, 'var(--q-dub)', 'Dubbele maat', 'start', sx(-D) + 8, sy(D) + 18],
+    [0, D, 0, D, 'var(--q-lib)', 'Liberaal', 'end', sx(D) - 8, sy(D) + 18],
+    [-D, 0, -D, 0, 'var(--q-ont)', 'Onthouders', 'start', sx(-D) + 8, sy(-D) - 8],
+    [0, D, -D, 0, 'var(--q-her)', 'Hervormers', 'end', sx(D) - 8, sy(-D) - 8]];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kaart: jouw positie en die van de partijen">
+    ${quad.map(([x0, x1, y0, y1, c]) => `<rect x="${sx(x0)}" y="${sy(y1)}" width="${sx(x1) - sx(x0)}" height="${sy(y0) - sy(y1)}" fill="${c}" opacity=".12"/>`).join('')}
+    ${quad.map(q => `<text x="${q[7]}" y="${q[8]}" text-anchor="${q[6]}" font-size="13" font-weight="700" style="fill:${q[4]}">${q[5]}</text>`).join('')}
+    <line x1="${sx(0)}" x2="${sx(0)}" y1="${T}" y2="${T + ph}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <line x1="${L}" x2="${L + pw}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/>
+    <text x="${L}" y="${H - 30}" font-size="12" style="fill:var(--muted)">strenger</text>
+    <text x="${L + pw}" y="${H - 30}" font-size="12" text-anchor="end" style="fill:var(--muted)">minder streng</text>
+    <text x="${L + pw / 2}" y="${H - 10}" font-size="13" font-weight="700" text-anchor="middle">Illegale drugs</text>
+    <text transform="translate(18 ${T + ph / 2}) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle">Alcohol en tabak</text>
+    <text transform="translate(40 ${T + ph}) rotate(-90)" font-size="12" style="fill:var(--muted)">strenger</text>
+    <text transform="translate(40 ${T}) rotate(-90)" font-size="12" text-anchor="end" style="fill:var(--muted)">minder streng</text>
+    ${lab.map(p => `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.5" fill="var(--ink)" opacity=".7"/><text x="${p.lx}" y="${p.ly}" font-size="12" text-anchor="${p.end ? 'end' : 'start'}">${esc(p.name)}</text>`).join('')}
+    <circle cx="${sx(me.x)}" cy="${sy(me.y)}" r="10" fill="var(--accent)" stroke="var(--surface)" stroke-width="3"/>
+    <text x="${sx(me.x)}" y="${sy(me.y) - 15}" font-size="14" font-weight="800" text-anchor="middle" style="fill:var(--accent)">Jij</text>
+  </svg>`;
+}
+
+function detail(pid) {
+  const rows = S.map(s => { const u = state.ans[s.id] || 'S', q = s.answers[pid].pos;
+    const m = VAL.hasOwnProperty(u) && q !== 'U' ? (u === q ? '✓' : '✗') : '–';
+    return `<tr><td>${esc(s.title)}</td><td><span class="dot" style="--c:${u === 'S' ? 'var(--line)' : COLOR[u]}"></span>${LABEL[u]}</td><td><span class="dot" style="--c:${COLOR[q]}"></span>${LABEL[q]}</td><td>${m}</td></tr>`; }).join('');
+  return `<div class="detail tablewrap"><table><thead><tr><th>Stelling</th><th>Jij</th><th>${esc(pname[pid])}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function viewResult() {
+  const sc = scores(), answered = S.filter(s => VAL.hasOwnProperty(state.ans[s.id])).length;
+  const rank = sc.map(p => `<div><button type="button" data-p="${p.id}" aria-expanded="${state.open === p.id}">
+      <span class="nm">${esc(p.name)}</span><span class="bar"><i style="width:${p.pct ?? 0}%"></i></span><span class="pct">${p.pct === null ? '–' : p.pct + '%'}</span>
+      <span class="sub">op basis van ${p.n} ${p.n === 1 ? 'stelling' : 'stellingen'}${state.open === p.id ? ' · verberg vergelijking' : ' · vergelijk per stelling'}</span></button>
+      ${state.open === p.id ? detail(p.id) : ''}</div>`).join('');
+  return `<div class="stack" style="gap:28px">
+    <div class="stack"><h1>Jouw uitslag</h1><p class="lead">Je beantwoordde ${answered} van de ${N} stellingen. De percentages geven aan hoe vaak een partij hetzelfde antwoord gaf, op de stellingen waarover die partij een bekend standpunt heeft.</p></div>
+    <div class="card stack"><h2>Overeenkomst met de partijen</h2><div class="rank">${rank}</div></div>
+    <div class="card stack map"><h2>Jouw plek op de kaart</h2>
+      <p class="note">Horizontaal: hoe streng je bent over illegale drugs. Verticaal: hoe streng je bent over alcohol en tabak. Elke positie is het gemiddelde van de antwoorden op de stellingen over dat onderwerp, voor jou en voor elke partij op dezelfde manier berekend.</p>
+      ${mapSvg()}
+    </div>
+    <div class="navrow"><button class="linkbtn" type="button" id="back2">Antwoorden aanpassen</button><button class="linkbtn" type="button" id="reset">Opnieuw beginnen</button></div>
+    ${methodHtml()}
+  </div>`;
+}
+
+function render() {
+  app.innerHTML = { intro: viewIntro, q: viewQ, imp: viewImp, result: viewResult, report: () => document.getElementById('report').innerHTML, sources: () => document.getElementById('sources').innerHTML }[state.view]();
+  document.getElementById('tab-kompas').setAttribute('aria-selected', !PAGES.includes(state.view));
+  document.getElementById('tab-report').setAttribute('aria-selected', state.view === 'report');
+  document.getElementById('tab-sources').setAttribute('aria-selected', state.view === 'sources');
+  const $ = id => document.getElementById(id);
+  app.querySelectorAll('.tick').forEach(t => t.onclick = () => go('q', +t.dataset.k));
+  if ($('start')) $('start').onclick = () => go('q', Math.min(S.findIndex(s => !state.ans[s.id]) === -1 ? 0 : S.findIndex(s => !state.ans[s.id]), N - 1));
+  if ($('reset')) $('reset').onclick = () => { state.ans = {}; state.imp = {}; state.open = null; save(); go('intro'); };
+  if (state.view === 'q') {
+    const s = S[state.i];
+    const next = () => state.i < N - 1 ? go('q', state.i + 1) : go('imp');
+    app.querySelectorAll('.answers button').forEach(b => b.onclick = () => { state.ans[s.id] = b.dataset.a; save(); next(); });
+    $('skip').onclick = () => { state.ans[s.id] = 'S'; save(); next(); };
+    $('prev').onclick = () => state.i > 0 && go('q', state.i - 1);
+    $('parties').ontoggle = e => { state.open = e.target.open ? s.id : null; };
+  }
+  if (state.view === 'imp') {
+    app.querySelectorAll('.imp input').forEach(c => c.onchange = () => { state.imp[c.dataset.id] = c.checked; save(); });
+    $('back').onclick = () => go('q', N - 1);
+    $('toresult').onclick = () => { state.open = null; go('result'); };
+  }
+  if (state.view === 'result') {
+    app.querySelectorAll('.rank button').forEach(b => b.onclick = () => { state.open = state.open === b.dataset.p ? null : b.dataset.p; render(); });
+    $('back2').onclick = () => go('q', 0);
+  }
+}
+render();
+</script>
+</body>
+</html>

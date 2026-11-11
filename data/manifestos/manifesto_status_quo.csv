@@ -1,0 +1,10 @@
+substance,axis,score,justification
+alcohol,y,8,"Sold by ordinary shops, supermarkets and horeca for profit; advertising allowed within the Alcoholwet and self-regulation (Overal te koop, met reclame)"
+tabak_en_vapes,y,7,"Sold for profit by tobacconists, petrol stations and kiosks (supermarket ban since 2024); tobacco advertising banned (Overal te koop, zonder reclame). Planned narrowing to specialist shops from 2030/2032 not yet in force"
+cannabis,x,6,"Tolerated for-profit coffeeshops (gedoogbeleid) plus the closed-supply experiment (Alleen in speciaalzaak, met winst)"
+psychedelica,x,2,"Psilocybin and LSD on List I; only research use under exemption (Alleen voor onderzoek). Note: psilocybin truffles are legally sold in smartshops"
+mdma,x,2,"List I; only research use (MDMA-assisted therapy not yet approved) (Alleen voor onderzoek)"
+cocaine,x,2,"List I; no recreational or routine medical supply (Alleen voor onderzoek)"
+speed,x,3,"Street amphetamine on List I, but (dex)amphetamine is prescribed for ADHD/narcolepsy (Alleen als behandeling)"
+heroine,x,3,"List I, but heroin-assisted treatment for people with severe addiction (Alleen als behandeling)"
+harddrugs,x,2,"Category for psychedelics, cocaine, speed and heroin (List I, without MDMA). Anchor: the ban stays (2, research only); tightening or loosening without an end state moves half a step"
