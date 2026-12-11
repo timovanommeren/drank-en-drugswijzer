@@ -79,7 +79,10 @@ payload = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
 report = (HERE / 'verantwoording.html').read_text(encoding='utf-8')
 party_map = 'data:image/png;base64,' + base64.b64encode((ROOT / 'output' / 'fig_party_map_stemhulp_nl.png').read_bytes()).decode()
 page = (HERE / 'template.html').read_text(encoding='utf-8')
-page = page.replace('__DATA__', payload).replace('__REPORT__', report).replace('__MAP__', party_map).replace('__SOURCES__', sources_html(rows))
+# data collection config: Supabase project URL and anon (public) key in collect.json; empty values = nothing is stored
+cfg = json.loads((HERE / 'collect.json').read_text(encoding='utf-8')) if (HERE / 'collect.json').exists() else {}
+collect = json.dumps(dict(url=cfg.get('url', '').rstrip('/'), key=cfg.get('anon_key', ''), table=cfg.get('table', 'responses'), version=data['updated']))
+page = page.replace('__COLLECT__', collect).replace('__DATA__', payload).replace('__REPORT__', report).replace('__MAP__', party_map).replace('__SOURCES__', sources_html(rows))
 (HERE / 'drugskompas.html').write_text(page, encoding='utf-8')
 print(len(out), sum(len(json.dumps(x)) for x in out))
 

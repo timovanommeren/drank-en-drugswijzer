@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drugskompas</title>
+<title>Drank-en-drugswijzer · stemhulp over drugs, alcohol en tabak</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
@@ -49,6 +49,8 @@ header.top { border-bottom: 1px solid var(--line); background: var(--surface); }
 header.top .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
 .mark { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 26px; letter-spacing: -0.01em; text-transform: uppercase; background: none; border: 0; padding: 0; }
 .mark span { color: var(--accent); }
+.mark { white-space: nowrap; }
+@media (max-width: 480px) { .mark { font-size: 20px; } }
 .meta { color: var(--muted); font-size: 14px; }
 main { padding: 32px 0 64px; }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
@@ -118,6 +120,11 @@ details > div { margin-top: 12px; }
 .tabs { display: flex; gap: 4px; }
 .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 10px; font-weight: 700; color: var(--muted); }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.form { display: grid; gap: 18px; }
+.form .field { display: grid; gap: 6px; font-weight: 600; }
+.form select { font: inherit; font-weight: 400; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.consent { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer; }
+.consent input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
 .partymap img { width: 100%; height: auto; display: block; border-radius: 6px; }
 .report p, .report li { max-width: 70ch; }
 .report ul, .report ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
@@ -141,9 +148,9 @@ h2 .count { color: var(--muted); font-weight: 400; font-size: 18px; }
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <button class="mark" id="home" type="button">Drugs<span>kompas</span></button>
+  <button class="mark" id="home" type="button">Drank-en-drugs<span>wijzer</span></button>
   <nav class="tabs" role="tablist" aria-label="Onderdelen">
-    <button type="button" role="tab" id="tab-kompas" aria-selected="true">Kompas</button>
+    <button type="button" role="tab" id="tab-kompas" aria-selected="true">Stemhulp</button>
     <button type="button" role="tab" id="tab-report" aria-selected="false">Verantwoording</button>
     <button type="button" role="tab" id="tab-sources" aria-selected="false">Bronnen</button>
   </nav>
@@ -152,6 +159,7 @@ h2 .count { color: var(--muted); font-weight: 400; font-size: 18px; }
 <main><div class="wrap" id="app"></div></main>
 
 <script id="data" type="application/json">__DATA__</script>
+<script id="collect" type="application/json">__COLLECT__</script>
 <template id="report">__REPORT__</template>
 <template id="sources">__SOURCES__</template>
 <script>
@@ -161,9 +169,25 @@ const pname = Object.fromEntries(P.map(p => [p.id, p.name]));
 const LABEL = { E: 'Eens', N: 'Geen van beide', O: 'Oneens', U: 'Geen standpunt bekend', S: 'Overgeslagen' };
 const COLOR = { E: 'var(--agree)', N: 'var(--neutral)', O: 'var(--disagree)', U: 'var(--line)' };
 const VAL = { E: 1, N: 0, O: -1 };
-let state = { view: 'intro', i: 0, ans: {}, imp: {}, open: null };
-try { const s = JSON.parse(localStorage.getItem('drugskompas')); if (s && s.ans) state = { ...state, ans: s.ans, imp: s.imp || {} }; } catch (e) {}
-const save = () => { try { localStorage.setItem('drugskompas', JSON.stringify({ ans: state.ans, imp: state.imp })); } catch (e) {} };
+// Data collection: answers go to Supabase only after explicit consent (config from collect.json via build_data.py)
+const CFG = JSON.parse(document.getElementById('collect').textContent);
+const newSid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+let state = { view: 'intro', i: 0, ans: {}, imp: {}, vote: {}, consent: false, sid: newSid(), open: null };
+try { const s = JSON.parse(localStorage.getItem('drank-en-drugswijzer')); if (s && s.ans) state = { ...state, ans: s.ans, imp: s.imp || {}, vote: s.vote || {}, consent: !!s.consent, sid: s.sid || state.sid }; } catch (e) {}
+const save = () => { try { localStorage.setItem('drank-en-drugswijzer', JSON.stringify({ ans: state.ans, imp: state.imp, vote: state.vote, consent: state.consent, sid: state.sid })); } catch (e) {} };
+const VOTE_OPTS = [...P.map(p => [p.id, p.id === 'GroenLinks-PvdA' ? 'GroenLinks-PvdA (nu PRO)' : p.name]), ['ander', 'Een andere partij'], ['blanco', 'Blanco gestemd']];
+const VOTE_Q = [
+  ['vote_2025', 'Op welke partij heb je gestemd bij de Tweede Kamerverkiezingen van 29 oktober 2025?', [...VOTE_OPTS, ['niet', 'Niet gestemd'], ['mocht_niet', 'Mocht niet stemmen'], ['geen_antwoord', 'Zeg ik liever niet']]],
+  ['vote_now', 'Op welke partij zou je stemmen als er vandaag verkiezingen waren?', [...VOTE_OPTS, ['niet', 'Ik zou niet stemmen'], ['weet_niet', 'Weet ik niet'], ['geen_antwoord', 'Zeg ik liever niet']]]];
+function submit() {
+  if (!state.consent || !CFG.url || !CFG.key) return;
+  const body = { session_id: state.sid, version: CFG.version, answers: Object.fromEntries(S.map(s => [s.id, state.ans[s.id] || 'S'])),
+    important: S.filter(s => state.imp[s.id]).map(s => s.id), vote_2025: state.vote.vote_2025 || null, vote_now: state.vote.vote_now || null,
+    n_answered: S.filter(s => VAL.hasOwnProperty(state.ans[s.id])).length };
+  fetch(`${CFG.url}/rest/v1/${CFG.table}`, { method: 'POST', keepalive: true,
+    headers: { apikey: CFG.key, ...(CFG.key.startsWith('eyJ') ? { Authorization: `Bearer ${CFG.key}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(body) }).catch(e => console.warn('Opslaan mislukt', e));
+}
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const app = document.getElementById('app');
 document.getElementById('upd').textContent = DATA.updated;
@@ -220,8 +244,9 @@ function viewIntro() {
 function methodHtml() {
   return `<div class="card method stack">
     <h2>Hoe werkt dit?</h2>
-    <p class="note">Het Drugskompas is een onderzoeksinstrument van de Universiteit van Amsterdam, geen officieel stemadvies. Het werkt zoals de StemWijzer: voor elke stelling waarop jij en een partij allebei een standpunt hebben, krijgt die partij een punt als jullie hetzelfde antwoord geven. Stellingen die je belangrijk vindt tellen dubbel.</p>
+    <p class="note">De Drank-en-drugswijzer is een onderzoeksinstrument van de Universiteit van Amsterdam, geen officieel stemadvies. Het werkt zoals de StemWijzer: voor elke stelling waarop jij en een partij allebei een standpunt hebben, krijgt die partij een punt als jullie hetzelfde antwoord geven. Stellingen die je belangrijk vindt tellen dubbel.</p>
     <p class="note">De partijen hebben de antwoorden niet zelf ingevuld. Elk antwoord is afgeleid uit openbare bronnen: verkiezingsprogramma’s (2025, en 2023 als 2025 niets zegt), de toelichtingen van partijen bij de StemWijzer 2025 en de Cannabis-Kieswijzer 2025, moties, amendementen, schriftelijke vragen en debatten in de Tweede Kamer, en als laatste stemmingen in de Tweede Kamer (2023–2026). Alle bronnen staan op het tabblad Bronnen. Bij elk antwoord staat de bron. Antwoorden op basis van stemgedrag zijn gemarkeerd als zodanig; zij zeggen minder over de motieven van een partij dan haar eigen woorden.</p>
+    <p class="note">Je antwoorden worden alleen opgeslagen als je daar aan het eind toestemming voor geeft. De Universiteit van Amsterdam bewaart ze dan zonder naam, e-mailadres of IP-adres, op een server in de EU, en gebruikt ze alleen voor wetenschappelijk onderzoek. Je uitslag zie je ook zonder toestemming.</p>
     <p class="note">Heeft een partij zich nergens over een stelling uitgesproken, dan telt die stelling voor die partij niet mee. Bij de uitslag staat daarom op hoeveel stellingen de score is gebaseerd. GroenLinks-PvdA is in 2026 gefuseerd tot PRO; de standpunten komen uit de periode daarvoor. Een deel van de PVV-fractie ging in 2026 verder als Groep Markuszower; die groep is niet opgenomen.</p>
   </div>`;
 }
@@ -257,7 +282,22 @@ function viewImp() {
     ${spectrum()}
     <div class="stack"><h2>Welke stellingen vind je extra belangrijk?</h2><p class="note">Aangevinkte stellingen tellen dubbel mee in de uitslag. Je kunt ook niets aanvinken.</p></div>
     <div class="card imp">${rows}</div>
-    <div class="navrow"><button class="linkbtn" type="button" id="back">Terug naar de stellingen</button><button class="btn" type="button" id="toresult">Bekijk de uitslag</button></div>
+    <div class="navrow"><button class="linkbtn" type="button" id="back">Terug naar de stellingen</button><button class="btn" type="button" id="toabout">Verder</button></div>
+  </div>`;
+}
+
+function viewAbout() {
+  const sel = ([id, q, opts]) => `<label class="field" for="${id}">${esc(q)}
+      <select id="${id}" data-v="${id}"><option value="">Kies (niet verplicht)</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${state.vote[id] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  return `<div class="stack" style="gap:24px">
+    ${spectrum()}
+    <div class="stack"><h2>Nog twee vragen</h2><p class="note">Deze vragen tellen niet mee in je uitslag. Ze helpen ons te begrijpen hoe kiezers van verschillende partijen over drugs, alcohol en tabak denken.</p></div>
+    <div class="card form">${VOTE_Q.map(sel).join('')}</div>
+    <div class="card stack">
+      <label class="consent" for="consent"><input type="checkbox" id="consent" ${state.consent ? 'checked' : ''}>
+        <span><strong>Ja, mijn antwoorden mogen worden gebruikt voor onderzoek.</strong><br><span class="note">De Universiteit van Amsterdam slaat dan je antwoorden op de stellingen en de twee vragen hierboven op, zonder naam, e-mailadres of IP-adres. Ze worden alleen gebruikt voor wetenschappelijk onderzoek naar opvattingen over drugsbeleid. Je uitslag zie je ook als je dit niet aanvinkt. Vragen? Mail <a href="mailto:t.q.vanommeren@uva.nl">t.q.vanommeren@uva.nl</a>.</span></span></label>
+    </div>
+    <div class="navrow"><button class="linkbtn" type="button" id="back3">Terug</button><button class="btn" type="button" id="toresult">Bekijk de uitslag</button></div>
   </div>`;
 }
 
@@ -335,14 +375,14 @@ function viewResult() {
 }
 
 function render() {
-  app.innerHTML = { intro: viewIntro, q: viewQ, imp: viewImp, result: viewResult, report: () => document.getElementById('report').innerHTML, sources: () => document.getElementById('sources').innerHTML }[state.view]();
+  app.innerHTML = { intro: viewIntro, q: viewQ, imp: viewImp, about: viewAbout, result: viewResult, report: () => document.getElementById('report').innerHTML, sources: () => document.getElementById('sources').innerHTML }[state.view]();
   document.getElementById('tab-kompas').setAttribute('aria-selected', !PAGES.includes(state.view));
   document.getElementById('tab-report').setAttribute('aria-selected', state.view === 'report');
   document.getElementById('tab-sources').setAttribute('aria-selected', state.view === 'sources');
   const $ = id => document.getElementById(id);
   app.querySelectorAll('.tick').forEach(t => t.onclick = () => go('q', +t.dataset.k));
   if ($('start')) $('start').onclick = () => go('q', Math.min(S.findIndex(s => !state.ans[s.id]) === -1 ? 0 : S.findIndex(s => !state.ans[s.id]), N - 1));
-  if ($('reset')) $('reset').onclick = () => { state.ans = {}; state.imp = {}; state.open = null; save(); go('intro'); };
+  if ($('reset')) $('reset').onclick = () => { state.ans = {}; state.imp = {}; state.vote = {}; state.consent = false; state.sid = newSid(); state.open = null; save(); go('intro'); };
   if (state.view === 'q') {
     const s = S[state.i];
     const next = () => state.i < N - 1 ? go('q', state.i + 1) : go('imp');
@@ -354,7 +394,13 @@ function render() {
   if (state.view === 'imp') {
     app.querySelectorAll('.imp input').forEach(c => c.onchange = () => { state.imp[c.dataset.id] = c.checked; save(); });
     $('back').onclick = () => go('q', N - 1);
-    $('toresult').onclick = () => { state.open = null; go('result'); };
+    $('toabout').onclick = () => go('about');
+  }
+  if (state.view === 'about') {
+    app.querySelectorAll('select[data-v]').forEach(s => s.onchange = () => { state.vote[s.dataset.v] = s.value; save(); });
+    $('consent').onchange = e => { state.consent = e.target.checked; save(); };
+    $('back3').onclick = () => go('imp');
+    $('toresult').onclick = () => { state.open = null; save(); submit(); go('result'); };
   }
   if (state.view === 'result') {
     app.querySelectorAll('.rank button').forEach(b => b.onclick = () => { state.open = state.open === b.dataset.p ? null : b.dataset.p; render(); });
