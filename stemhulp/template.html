@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="__ICON__">
+<link rel="apple-touch-icon" href="__TOUCH__">
 <title>Drank-en-drugswijzer · stemhulp over drugs, alcohol en tabak</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,8 +52,8 @@ header.top .wrap { display: flex; align-items: baseline; justify-content: space-
 .mark { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 26px; letter-spacing: -0.01em; text-transform: uppercase; background: none; border: 0; padding: 0; }
 .mark .wm span { color: var(--accent); }
 .mark { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; }
-.mark img { width: 38px; height: 38px; flex: none; }
-@media (max-width: 480px) { .mark { font-size: 20px; } .mark img { width: 30px; height: 30px; } }
+.mark img { height: 34px; width: auto; flex: none; }
+@media (max-width: 480px) { .mark { font-size: 20px; } .mark img { height: 26px; } }
 .meta { color: var(--muted); font-size: 14px; }
 main { padding: 32px 0 64px; }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
@@ -150,7 +151,7 @@ h2 .count { color: var(--muted); font-weight: 400; font-size: 18px; }
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <button class="mark" id="home" type="button"><img src="__ICON__" alt=""><span class="wm">Drank-en-drugs<span>wijzer</span></span></button>
+  <button class="mark" id="home" type="button"><img src="__MARK__" alt=""><span class="wm">Drank-en-drugs<span>wijzer</span></span></button>
   <nav class="tabs" role="tablist" aria-label="Onderdelen">
     <button type="button" role="tab" id="tab-kompas" aria-selected="true">Stemhulp</button>
     <button type="button" role="tab" id="tab-report" aria-selected="false">Verantwoording</button>

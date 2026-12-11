@@ -134,3 +134,15 @@ body += f'<text x="1010" y="1030" text-anchor="end" {F} fill="{INK}">DRANK-EN-DR
 svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><rect width="{W}" height="{H}" fill="{PAPER}"/>{body}</svg>'
 (OUT/'3b-rapport.svg').write_text(svg)
 cairosvg.svg2png(bytestring=svg.encode(), write_to=str(OUT/'3b-rapport.png'), output_width=W, output_height=H)
+# Compact: alleen de meter, strak bijgesneden, dikkere boog, geen achtergrondvlak
+cx, cy, r0, r1 = 256, 330, 120, 250
+g = ''.join(arc_at(cx, cy, r0, r1, 180-36*i-1.5, 180-36*(i+1)+1.5, c) for i, c in enumerate(RAMP))
+body = g + needle_at(cx, cy, 215, 16, 42)
+svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 60 512 300">{body}</svg>'
+(OUT/'3a-compact.svg').write_text(svg)
+# favicon: vierkant, meter iets omhoog
+fav = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#ffffff"/><g transform="translate(0,40)">{body}</g></svg>'
+(OUT/'3a-favicon.svg').write_text(fav)
+for n,s,w,h in [('3a-compact',svg,512*2,300*2),('3a-favicon',fav,512,512)]:
+    cairosvg.svg2png(bytestring=s.encode(), write_to=str(OUT/f'{n}.png'), output_width=w, output_height=h)
+for px in (32,16): cairosvg.svg2png(bytestring=fav.encode(), write_to=str(OUT/f'3a-favicon-{px}.png'), output_width=px, output_height=px)
